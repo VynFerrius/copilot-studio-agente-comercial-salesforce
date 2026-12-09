@@ -1,0 +1,8 @@
+mcs.metadata:
+  componentName: Salesforce — MCP server for Salesforce
+  description: MCP server for Salesforce
+kind: McpTool
+authMode: Invoker
+connectionReference: <schemaName-del-agente>.cr.shared_salesforce.<id-de-la-conexion>
+connectorId: /providers/Microsoft.PowerApps/apis/shared_salesforce
+operationId: mcp_SalesforceManagement

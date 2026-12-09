@@ -1,0 +1,8 @@
+mcs.metadata:
+  componentName: Execute a SOQL query
+  description: Execute a SOQL query.
+kind: ConnectorTool
+authMode: Invoker
+connectionReference: <schemaName-del-agente>.cr.shared_salesforce.<id-de-la-conexion>
+connectorId: /providers/Microsoft.PowerApps/apis/shared_salesforce
+operationId: ExecuteSoqlQuery

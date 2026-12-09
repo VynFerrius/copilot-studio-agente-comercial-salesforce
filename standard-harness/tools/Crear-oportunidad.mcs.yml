@@ -1,0 +1,26 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: table
+    value: Opportunity
+
+  - kind: AutomaticTaskInput
+    propertyName: item
+    description: "Campos de la oportunidad a crear: Name (nombre), AccountId (Id de Salesforce de la cuenta, obtenido con 'Consultar Salesforce (SOQL)'), StageName (valor API en inglés: Prospecting, Qualification, Needs Analysis, Value Proposition, Id. Decision Makers, Perception Analysis, Proposal/Price Quote, Negotiation/Review, Closed Won, Closed Lost), CloseDate (AAAA-MM-DD), Amount (número en euros) y Probability (número 0-100)."
+
+modelDisplayName: Crear oportunidad en Salesforce
+modelDescription: "Crea una oportunidad nueva (objeto Opportunity) en Salesforce. Úsala SOLO después de que el usuario haya confirmado expresamente la creación ('Sí, confirmo: crea la oportunidad…'). Necesita Name, AccountId, StageName y CloseDate; Amount y Probability son opcionales. Devuelve el registro creado con su Id."
+outputs:
+  - propertyName: Response
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: <schemaName-del-agente>.shared_salesforce.<id-de-la-conexion>
+  connectionProperties:
+    mode: Invoker
+
+  operationId: PostItem_V2
+  dynamicOutputSchema:
+    kind: Record
+
+outputMode: All

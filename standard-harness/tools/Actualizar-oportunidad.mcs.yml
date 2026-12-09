@@ -1,0 +1,30 @@
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: table
+    value: Opportunity
+
+  - kind: AutomaticTaskInput
+    propertyName: id
+    description: "Id de Salesforce de la oportunidad a modificar (18 caracteres, empieza por 006), obtenido con 'Consultar Salesforce (SOQL)'."
+
+  - kind: AutomaticTaskInput
+    propertyName: item
+    description: "Solo los campos que cambian: StageName (valor API en inglés: Prospecting, Qualification, Needs Analysis, Value Proposition, Id. Decision Makers, Perception Analysis, Proposal/Price Quote, Negotiation/Review, Closed Won, Closed Lost), Amount (número en euros), Probability (0-100), CloseDate (AAAA-MM-DD) o Name."
+
+modelDisplayName: Actualizar oportunidad en Salesforce
+modelDescription: "Modifica una oportunidad existente (objeto Opportunity) en Salesforce: fase, importe, probabilidad, fecha de cierre o nombre. Úsala SOLO después de mostrar el cambio al usuario y de que lo confirme expresamente. Necesita el Id de la oportunidad."
+outputs:
+  - propertyName: Response
+
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: <schemaName-del-agente>.shared_salesforce.<id-de-la-conexion>
+  connectionProperties:
+    mode: Invoker
+
+  operationId: PatchItem_V3
+  dynamicOutputSchema:
+    kind: Record
+
+outputMode: All

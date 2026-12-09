@@ -1,0 +1,14 @@
+mcs.metadata:
+  componentName: Salesforce (MCP)
+  description: "Servidor MCP oficial de Salesforce: consultar, crear y actualizar registros."
+kind: TaskDialog
+modelDisplayName: Salesforce (MCP)
+modelDescription: Servidor MCP oficial de Salesforce. Permite buscar, consultar, crear y actualizar registros del CRM (cuentas, contactos, oportunidades, casos...).
+action:
+  kind: InvokeExternalAgentTaskAction
+  connectionReference: <schemaName-del-agente>.cr.salesforce
+  connectionProperties:
+    mode: Maker
+  operationDetails:
+    kind: ModelContextProtocolMetadata
+    operationId: mcp_SalesforceManagement

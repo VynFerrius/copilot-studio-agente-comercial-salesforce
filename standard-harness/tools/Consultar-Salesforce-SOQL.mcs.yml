@@ -1,0 +1,18 @@
+mcs.metadata:
+  componentName: Consultar Salesforce (SOQL)
+  description: Ejecuta consultas SOQL de solo lectura en Salesforce.
+kind: TaskDialog
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: query
+    description: "Consulta SOQL completa, p. ej. SELECT Id, Name, StageName, Amount, CloseDate, Account.Name FROM Opportunity WHERE IsClosed = false LIMIT 20"
+modelDisplayName: Consultar Salesforce (SOQL)
+modelDescription: Ejecuta una consulta SOQL de solo lectura en Salesforce para obtener cuentas (Account), contactos (Contact) u oportunidades (Opportunity) con filtros, ordenación o agregaciones.
+outputs: []
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: <schemaName-del-agente>.cr.salesforce
+  connectionProperties:
+    mode: Maker
+  operationId: ExecuteSoqlQuery
+outputMode: All

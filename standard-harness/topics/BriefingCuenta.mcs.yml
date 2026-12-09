@@ -1,0 +1,288 @@
+kind: AdaptiveDialog
+modelDescription: "Muestra un briefing visual (tarjeta adaptativa) de una cuenta de Salesforce para preparar una reunión: KPI, oportunidades con barras de probabilidad y semáforo, contactos clave, riesgos, próximos pasos y botones de acción y exportación. Úsalo SIEMPRE que el usuario pida preparar una reunión, un resumen o una ficha de un cliente o cuenta, DESPUÉS de obtener con 'Consultar Salesforce (SOQL)' la cuenta (Name, Industry, Type, BillingCity, BillingCountryCode, Description), sus contactos (FirstName, LastName, Title, Email, Phone) y sus oportunidades (Name, StageName, Amount, Probability, CloseDate, IsClosed, IsWon). Calcula tú los valores de entrada."
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: Cuenta
+    description: Nombre de la cuenta.
+
+  - kind: AutomaticTaskInput
+    propertyName: Subtitulo
+    description: "Sector · ciudad, país · tipo de cliente, en español. Ejemplo: 'Transporte · Madrid, ES · Cliente directo'."
+
+  - kind: AutomaticTaskInput
+    propertyName: Descripcion
+    description: Descripción de la cuenta en una frase (campo Description). Cadena vacía si no tiene.
+
+  - kind: AutomaticTaskInput
+    propertyName: PipelineAbierto
+    description: Suma de Amount (euros) de las oportunidades abiertas de la cuenta. Número sin formato.
+
+  - kind: AutomaticTaskInput
+    propertyName: Ponderado
+    description: Suma de Amount × Probability / 100 de las oportunidades abiertas de la cuenta. Número sin formato.
+
+  - kind: AutomaticTaskInput
+    propertyName: Ganado
+    description: Suma de Amount de las oportunidades ganadas (IsWon = true) de la cuenta. Número sin formato; 0 si no hay.
+
+  - kind: AutomaticTaskInput
+    propertyName: ProximoCierre
+    description: Fecha de cierre más próxima de las oportunidades abiertas, formato dd/mm/aaaa. '—' si no hay.
+
+  - kind: AutomaticTaskInput
+    propertyName: Oportunidades
+    description: "Oportunidades de la cuenta, primero las abiertas por fecha de cierre y al final las cerradas, formato 'Semáforo|Nombre|Fase en español|Importe|Probabilidad|Cierre dd/mm/aaaa' separadas por ';'. Semáforo: 🔴 cierre vencido o a menos de 60 días con probabilidad < 50; 🟡 probabilidad < 40; 🟢 resto; ✅ ganada; ❌ perdida."
+
+  - kind: AutomaticTaskInput
+    propertyName: Contactos
+    description: "Contactos de la cuenta, formato 'Nombre completo|Cargo|Email|Teléfono' separados por ';'. Cadena vacía si no hay."
+
+  - kind: AutomaticTaskInput
+    propertyName: Riesgos
+    description: "2 o 3 riesgos concretos de la cuenta basados en los datos (fechas, fases, probabilidades), separados por ';'."
+
+  - kind: AutomaticTaskInput
+    propertyName: ProximosPasos
+    description: "3 próximos pasos concretos para la reunión (con quién y sobre qué oportunidad), separados por ';'."
+
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Briefing de cuenta
+    triggerQueries:
+      - Prepárame la reunión con un cliente
+      - Briefing de una cuenta
+      - Resumen de una cuenta
+      - Ficha de cliente
+
+  actions:
+    - kind: AdaptiveCardPrompt
+      id: cardBriefing
+      card: |-
+        ={
+          type: "AdaptiveCard",
+          '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
+          version: "1.5",
+          body: [
+            {
+              type: "Container",
+              style: "accent",
+              bleed: true,
+              items: [
+                { type: "TextBlock", text: "🏢 " & Topic.Cuenta, size: "ExtraLarge", weight: "Bolder", isSubtle: false, wrap: true },
+                { type: "TextBlock", text: Topic.Subtitulo & " · " & Text(Today(), "dd/mm/yyyy"), size: "Default", weight: "Default", isSubtle: true, wrap: true },
+                { type: "TextBlock", text: Topic.Descripcion, size: "Small", weight: "Default", isSubtle: false, wrap: true }
+              ]
+            },
+            {
+              type: "ColumnSet",
+              spacing: "Medium",
+              columns: [
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "💼 Pipeline abierto", size: "Small", isSubtle: true, wrap: true },
+                  { type: "TextBlock", text: Text(Topic.PipelineAbierto / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
+                ]},
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "⚖️ Ponderado", size: "Small", isSubtle: true, wrap: true },
+                  { type: "TextBlock", text: Text(Topic.Ponderado / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Good", spacing: "None", wrap: true }
+                ]},
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "✅ Ganado", size: "Small", isSubtle: true, wrap: true },
+                  { type: "TextBlock", text: Text(Topic.Ganado / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
+                ]},
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "📅 Próximo cierre", size: "Small", isSubtle: true, wrap: true },
+                  { type: "TextBlock", text: Topic.ProximoCierre, size: "Large", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
+                ]}
+              ]
+            },
+            { type: "TextBlock", text: "📈 Oportunidades", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
+            {
+              type: "Container",
+              items: ForAll(
+                Filter(Split(Topic.Oportunidades, ";"), !IsBlank(Value) && Value <> ""),
+                With(
+                  { o: Split(ThisRecord.Value, "|") },
+                  {
+                    type: "ColumnSet",
+                    spacing: "Small",
+                    columns: [
+                      { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: Index(o, 1).Value, size: "Medium", isSubtle: false, wrap: false }
+                      ]},
+                      { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: "**" & Index(o, 2).Value & "**", size: "Small", isSubtle: false, wrap: true },
+                        { type: "TextBlock", text: Index(o, 3).Value & " · cierre " & Index(o, 6).Value, size: "Small", isSubtle: true, wrap: true }
+                      ]},
+                      { type: "Column", width: Text(Max(4, Round(Value(Index(o, 5).Value) * 0.9, 0))) & "px", style: If(Index(o, 1).Value = "🔴", "attention", Index(o, 1).Value = "🟡", "warning", "good"), verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: " ", size: "Small", isSubtle: false, wrap: false }
+                      ]},
+                      { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: Index(o, 5).Value & " %", size: "Small", isSubtle: true, wrap: false },
+                        { type: "TextBlock", text: Text(Value(Index(o, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Small", isSubtle: false, wrap: false }
+                      ]}
+                    ]
+                  }
+                )
+              )
+            },
+            { type: "TextBlock", text: "👥 Contactos clave", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
+            {
+              type: "Container",
+              items: ForAll(
+                Filter(Split(Topic.Contactos, ";"), !IsBlank(Value) && Value <> ""),
+                With(
+                  { c: Split(ThisRecord.Value, "|"), n: Split(First(Split(ThisRecord.Value, "|")).Value, " ") },
+                  {
+                    type: "ColumnSet",
+                    spacing: "Small",
+                    columns: [
+                      { type: "Column", width: "40px", style: "accent", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: Upper(Left(First(n).Value, 1) & Left(Last(n).Value, 1)), size: "Medium", weight: "Bolder", horizontalAlignment: "Center", wrap: false }
+                      ]},
+                      { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: "**" & Index(c, 1).Value & "** · " & Index(c, 2).Value, size: "Small", weight: "Default", horizontalAlignment: "Left", wrap: true },
+                        { type: "TextBlock", text: "✉️ " & Index(c, 3).Value & "   📞 " & Index(c, 4).Value, size: "Small", weight: "Default", horizontalAlignment: "Left", wrap: true }
+                      ]}
+                    ]
+                  }
+                )
+              )
+            },
+            {
+              type: "ColumnSet",
+              spacing: "Large",
+              separator: true,
+              columns: [
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "⚠️ Riesgos", weight: "Bolder", size: "Medium", wrap: true },
+                  { type: "TextBlock", text: Concat(Filter(Split(Topic.Riesgos, ";"), !IsBlank(Value) && Value <> ""), "• " & Trim(Value), Char(10) & Char(10)), size: "Small", wrap: true }
+                ]},
+                { type: "Column", width: "stretch", style: "emphasis", items: [
+                  { type: "TextBlock", text: "🎯 Próximos pasos", weight: "Bolder", size: "Medium", wrap: true },
+                  { type: "TextBlock", text: Concat(Filter(Split(Topic.ProximosPasos, ";"), !IsBlank(Value) && Value <> ""), "• " & Trim(Value), Char(10) & Char(10)), size: "Small", wrap: true }
+                ]}
+              ]
+            },
+            { type: "TextBlock", text: "Fuente: Salesforce", isSubtle: true, size: "Small", spacing: "Medium", wrap: true },
+            {
+              type: "ActionSet",
+              spacing: "Medium",
+              separator: true,
+              actions: [
+                { type: "Action.Submit", title: "✏️ Actualizar oportunidad", data: { accion: "actualizar" } },
+                { type: "Action.Submit", title: "➕ Nueva oportunidad", data: { accion: "nueva" } },
+                { type: "Action.Submit", title: "📊 Ver pipeline", data: { accion: "pipeline" } }
+              ]
+            },
+            {
+              type: "ActionSet",
+              spacing: "Small",
+              actions: [
+                { type: "Action.Submit", title: "📊 Excel", data: { accion: "excel" } },
+                { type: "Action.Submit", title: "📝 Word", data: { accion: "word" } },
+                { type: "Action.Submit", title: "📽️ PowerPoint", data: { accion: "powerpoint" } }
+              ]
+            }
+          ]
+        }
+      output:
+        binding:
+          accion: Topic.Accion
+
+      outputType:
+        properties:
+          accion: String
+
+    - kind: ConditionGroup
+      id: condAccion
+      conditions:
+        - id: condActualizar
+          condition: =Topic.Accion = "actualizar"
+          actions:
+            - kind: SetVariable
+              id: setOutActualizar
+              variable: Topic.AccionUsuario
+              value: ="El usuario quiere actualizar una oportunidad de la cuenta '" & Topic.Cuenta & "'. Pregúntale cuál y qué quiere cambiar; muestra el cambio y pide confirmación antes de guardarlo."
+
+        - id: condNueva
+          condition: =Topic.Accion = "nueva"
+          actions:
+            - kind: SetVariable
+              id: setOutNueva
+              variable: Topic.AccionUsuario
+              value: ="El usuario quiere crear una oportunidad nueva para la cuenta '" & Topic.Cuenta & "'. Pídele en un solo mensaje el nombre, el importe, la fase y la fecha de cierre y, cuando los tengas, muéstralos con el tema 'Confirmar nueva oportunidad'."
+
+        - id: condPipeline
+          condition: =Topic.Accion = "pipeline"
+          actions:
+            - kind: SetVariable
+              id: setOutPipeline
+              variable: Topic.AccionUsuario
+              value: El usuario quiere ver el pipeline completo. Obtén todas las oportunidades con 'Consultar Salesforce (SOQL)' y muéstralas con el tema 'Panel de pipeline'.
+
+        - id: condExport
+          condition: =Topic.Accion in ["excel", "word", "powerpoint"]
+          actions:
+            - kind: SendActivity
+              id: sendGenerando
+              activity: ⏳ Generando el fichero, un momento…
+
+            - kind: SetVariable
+              id: setOutExport
+              variable: Topic.AccionUsuario
+              value: ="El usuario quiere el briefing de la cuenta '" & Topic.Cuenta & "' en un fichero " & Switch(Topic.Accion, "excel", "Excel (.xlsx) con hojas Resumen (KPI), Oportunidades y Contactos con formato de tabla", "word", "Word (.docx) con ficha de la cuenta, KPI, oportunidades, contactos, riesgos y próximos pasos", "PowerPoint (.pptx, 16:9) de 5 diapositivas: portada, KPI, oportunidades, contactos, riesgos y próximos pasos") & ". Genéralo con el intérprete de código usando los datos ya obtenidos de Salesforce y ofrécelo para descargar."
+
+inputType:
+  properties:
+    Contactos:
+      displayName: Contactos
+      type: String
+
+    Cuenta:
+      displayName: Cuenta
+      type: String
+
+    Descripcion:
+      displayName: Descripcion
+      type: String
+
+    Ganado:
+      displayName: Ganado
+      type: Number
+
+    Oportunidades:
+      displayName: Oportunidades
+      type: String
+
+    PipelineAbierto:
+      displayName: PipelineAbierto
+      type: Number
+
+    Ponderado:
+      displayName: Ponderado
+      type: Number
+
+    ProximoCierre:
+      displayName: ProximoCierre
+      type: String
+
+    ProximosPasos:
+      displayName: ProximosPasos
+      type: String
+
+    Riesgos:
+      displayName: Riesgos
+      type: String
+
+    Subtitulo:
+      displayName: Subtitulo
+      type: String
+
+outputType:
+  properties:
+    AccionUsuario:
+      displayName: AccionUsuario
+      description: Qué ha elegido el usuario en el briefing y qué debe hacer el agente a continuación.
+      type: String

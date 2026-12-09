@@ -21,7 +21,7 @@ action:
   kind: InvokeConnectorTaskAction
   connectionReference: <schemaName-del-agente>.shared_salesforce.<id-de-la-conexion>
   connectionProperties:
-    mode: Invoker
+    mode: Maker
 
   operationId: PatchItem_V3
   dynamicOutputSchema:

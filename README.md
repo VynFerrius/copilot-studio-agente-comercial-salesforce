@@ -193,6 +193,8 @@ En **Herramientas → Agregar una herramienta**, busca **Salesforce**, añade es
 
 > **Crear y actualizar oportunidades.** Al añadir *Create record* y *Update record (V3)*, en **Salesforce Object Type** elige un valor fijo, **Opportunity**, no «rellenar con IA». Así aparecen los campos de la oportunidad como entradas. Deja que la IA rellene `Name`, `AccountId`, `StageName`, `CloseDate`, `Amount` y `Probability` (y `Record Id` en la de actualizar). Ponles exactamente los nombres de la tabla: las instrucciones y las skills se refieren a ellas así.
 
+> **Credenciales:** al añadirlas desde la interfaz, *Create record* y *Update record (V3)* pueden quedar con las **credenciales del usuario**. En ese caso, el chat de prueba pide autorizar una conexión propia, y si falla aparece *"No he podido realizar la conexión"*. Para una demo con una sola cuenta de Salesforce, configúralas con las **credenciales del creador**, igual que las herramientas de lectura (`connectionProperties.mode: Maker`).
+
 En [`standard-harness/tools/`](standard-harness/tools) tienes el YAML de referencia de cada herramienta.
 
 ### B3 · Temas con tarjetas adaptativas

@@ -17,7 +17,7 @@ action:
   kind: InvokeConnectorTaskAction
   connectionReference: <schemaName-del-agente>.shared_salesforce.<id-de-la-conexion>
   connectionProperties:
-    mode: Invoker
+    mode: Maker
 
   operationId: PostItem_V2
   dynamicOutputSchema:

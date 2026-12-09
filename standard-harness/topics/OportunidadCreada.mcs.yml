@@ -98,6 +98,7 @@ beginDialog:
                     spacing: "Large",
                     separator: true,
                     actions: [
+                      { type: "Action.OpenUrl", title: "🔗 Abrir en Salesforce", url: "https://<tu-dominio>.lightning.force.com/lightning/r/Opportunity/" & Topic.Id & "/view" },
                       { type: "Action.Submit", title: "🙏 Gracias, eso es todo", style: "default", data: "Gracias, eso es todo" },
                       { type: "Action.Submit", title: "💬 Seguir hablando", style: "positive", data: "Quiero seguir hablando" }
                     ]

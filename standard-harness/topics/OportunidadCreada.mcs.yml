@@ -94,13 +94,29 @@ beginDialog:
                     ]
                   },
                   {
-                    type: "ActionSet",
+                    type: "ColumnSet",
                     spacing: "Large",
                     separator: true,
+                    columns: [
+                      { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                        { type: "ActionSet", actions: [
+                          { type: "Action.OpenUrl", title: "🔗 Abrir en Salesforce", url: "https://<tu-dominio>.lightning.force.com/lightning/r/Opportunity/" & Topic.Id & "/view" }
+                        ]}
+                      ]},
+                      { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                        { type: "TextBlock", text: "📋", size: "Medium", wrap: false }
+                      ]},
+                      { type: "Column", width: "stretch", verticalContentAlignment: "Center", items: [
+                        { type: "Input.Text", id: "enlaceOportunidad", value: "https://<tu-dominio>.lightning.force.com/lightning/r/Opportunity/" & Topic.Id & "/view", isRequired: false }
+                      ]}
+                    ]
+                  },
+                  {
+                    type: "ActionSet",
+                    spacing: "Medium",
                     actions: [
-                      { type: "Action.OpenUrl", title: "🔗 Abrir en Salesforce", url: "https://<tu-dominio>.lightning.force.com/lightning/r/Opportunity/" & Topic.Id & "/view" },
-                      { type: "Action.Submit", title: "🙏 Gracias, eso es todo", style: "default", data: "Gracias, eso es todo" },
-                      { type: "Action.Submit", title: "💬 Seguir hablando", style: "positive", data: "Quiero seguir hablando" }
+                      { type: "Action.Submit", title: "🙏 Gracias, eso es todo", style: "default", associatedInputs: "none", data: "Gracias, eso es todo" },
+                      { type: "Action.Submit", title: "💬 Seguir hablando", style: "positive", associatedInputs: "none", data: "Quiero seguir hablando" }
                     ]
                   }
                 ]

@@ -9,7 +9,7 @@ El repositorio incluye **dos versiones del mismo agente**, una por cada harness 
 | **Cómo se construye** | Instrucciones, herramientas y **skills** | Instrucciones, herramientas y **temas** |
 | **Visualización** | Dashboards en **Markdown** nativo: KPI, barras `███░░`, semáforos 🟢🟡🔴 y tablas | **Tarjetas adaptativas**: KPI, gráficas de barras, top de oportunidades y fichas |
 | **Interacción** | Opciones en texto al final de cada respuesta | **Botones** en la tarjeta |
-| **Excel / Word / PowerPoint** | Sandbox de Python del harness | Intérprete de código del agente |
+| **Exportación** | Excel, Word y PowerPoint (sandbox de Python del harness) | Excel y PDF (intérprete de código) |
 | **Facturación** | Copilot Credits en uso, creación y pruebas | Tarifa estándar de Copilot Studio |
 | **Carpeta** | [`github-copilot-harness/`](github-copilot-harness) | [`standard-harness/`](standard-harness) |
 
@@ -168,7 +168,9 @@ Archivos: [`standard-harness/`](standard-harness)
 
 1. En Copilot Studio, crea un agente nuevo con el **harness estándar**, con orquestación generativa.
 2. En **Instrucciones**, pega [`standard-harness/instructions.md`](standard-harness/instructions.md).
-3. En **Configuración → IA generativa**, activa el **Intérprete de código** (*Code interpreter*). Lo usan los botones de exportar a Excel, Word y PowerPoint.
+3. En **Configuración → IA generativa**, activa el **Intérprete de código** (*Code interpreter*). Lo usan los botones de exportar a Excel y PDF.
+
+> En el harness estándar, el intérprete de código puede **crear Excel y PDF**; Word y PowerPoint solo los lee. Por eso esta versión exporta a Excel y PDF.
 
 ### B2 · Herramientas
 
@@ -189,8 +191,8 @@ Crea cuatro temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde c
 
 | Tema | YAML | Qué muestra | Botones |
 |---|---|---|---|
-| **Panel de pipeline** | [`PanelPipeline.mcs.yml`](standard-harness/topics/PanelPipeline.mcs.yml) | Banda de título, 4 KPI, embudo por fase y reparto por sector con barras de bloques en color, top 5 con semáforo | ⚠️ Ver en riesgo · 🏢 Briefing · ➕ Nueva oportunidad · 📊 Excel · 📝 Word · 📽️ PowerPoint |
-| **Briefing de cuenta** | [`BriefingCuenta.mcs.yml`](standard-harness/topics/BriefingCuenta.mcs.yml) | Cabecera de la cuenta, 4 KPI, oportunidades con barra de probabilidad en color de semáforo, contactos con iniciales, riesgos y próximos pasos | ✏️ Actualizar · ➕ Nueva · 📊 Ver pipeline · Excel · Word · PowerPoint |
+| **Panel de pipeline** | [`PanelPipeline.mcs.yml`](standard-harness/topics/PanelPipeline.mcs.yml) | Banda de título, 4 KPI, embudo por fase y reparto por sector con barras de bloques en color, top 5 con semáforo | ⚠️ Ver en riesgo · 🏢 Briefing · ➕ Nueva oportunidad · 📊 Excel · 📄 PDF |
+| **Briefing de cuenta** | [`BriefingCuenta.mcs.yml`](standard-harness/topics/BriefingCuenta.mcs.yml) | Cabecera de la cuenta, 4 KPI, oportunidades con barra de probabilidad en color de semáforo, contactos con iniciales, riesgos y próximos pasos | ✏️ Actualizar · ➕ Nueva · 📊 Ver pipeline · 📊 Excel · 📄 PDF |
 | **Oportunidades en riesgo** | [`RiesgosPipeline.mcs.yml`](standard-harness/topics/RiesgosPipeline.mcs.yml) | Oportunidades en riesgo con semáforo, cuenta, importe, cierre y motivo | ✏️ Actualizar · 📊 Volver al pipeline |
 | **Confirmar nueva oportunidad** | [`ConfirmarOportunidad.mcs.yml`](standard-harness/topics/ConfirmarOportunidad.mcs.yml) | Ficha con los datos y una barra de probabilidad | ✅ Crear · ✏️ Cambiar datos · ❌ Cancelar |
 
@@ -203,12 +205,22 @@ Crea cuatro temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde c
 
 > **Por qué no `Ask with adaptive card`:** al pulsar un botón, el canal envía un mensaje **sin texto** y con los datos en `value`. Si un tema que llama el orquestador espera esa respuesta y devuelve una salida, el orquestador se queda con un turno vacío y salta el tema *Alternativa*. Con botones que envían una frase, el flujo sigue siendo conversacional.
 
+#### Alternativa: exportar con un prompt
+
+Para un formato de fichero más controlado, crea un **prompt** con intérprete de código y úsalo como herramienta:
+1. **Herramientas → Agregar una herramienta → Prompt.**
+2. En **⋯ → Configuración**, activa **Habilitar intérprete de código**.
+3. Define una entrada de texto, *Datos*, con las filas del pipeline o del briefing, y escribe instrucciones como *"Genera un PDF de una página con título, tarjetas de KPI, una gráfica de barras por fase y la tabla de oportunidades. Devuelve el fichero."*
+4. Indica en las instrucciones del agente que use ese prompt cuando el usuario pida exportar.
+
+Un prompt devuelve **un solo fichero** por ejecución.
+
 ### B4 · Probar
 
 En **Probar**, en una conversación nueva:
 
 1. `¿Cómo va el pipeline?`, y después pulsa **⚠️ Ver en riesgo**.
-2. `Prepárame la reunión con Ferrovías Ibéricas`, y después pulsa **📽️ PowerPoint**.
+2. `Prepárame la reunión con Ferrovías Ibéricas`, y después pulsa **📄 PDF**.
 3. `Crea una oportunidad de 3 M€ para Banco Mediterráneo: "Ciberseguridad cloud", cierre 31/03/2027`, y después pulsa **✅ Crear oportunidad**.
 
 ---

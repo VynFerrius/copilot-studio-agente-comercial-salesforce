@@ -22,7 +22,7 @@ Tabla de dos columnas (Campo | Valor) con 🏢 Cuenta, 📌 Nombre, 🧭 Fase (e
 Termina con: `**¿La creo?**  ✅ Sí, crear · ✏️ Cambiar algún dato · ❌ Cancelar`
 
 ## 3. Crear
-Solo si el usuario confirma expresamente ("sí", "créala", "adelante"). Crea el registro con la herramienta "Salesforce (MCP)" en el objeto Opportunity con Name, AccountId, StageName (en inglés, valor API), CloseDate, Amount y Probability.
+Solo si el usuario confirma expresamente ("sí", "créala", "adelante"). Crea el registro con la herramienta "Crear oportunidad en Salesforce" con Name, AccountId, StageName (en inglés, valor API), CloseDate, Amount y Probability. No uses el servidor MCP: no puede crear oportunidades.
 
 ## 4. Resultado
 - Si va bien: `### ✅ Oportunidad creada`, la ficha final con su Id y una línea con el nuevo pipeline abierto de la cuenta (consulta la suma de Amount de las oportunidades abiertas de la cuenta).

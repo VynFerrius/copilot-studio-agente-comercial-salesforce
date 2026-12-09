@@ -43,14 +43,16 @@ Agente de Copilot Studio
  ├─ A: Skills       → revision-pipeline · briefing-cuenta · alta-oportunidad · informe-office
  ├─ B: Temas        → Panel de pipeline · Briefing de cuenta · Confirmar nueva oportunidad
  └─ Herramientas
-     ├─ Servidor MCP de Salesforce   (consultar, crear y actualizar)
-     └─ Consulta SOQL                (filtros, orden y agregados para los KPI)
+     ├─ Servidor MCP de Salesforce   (lectura)
+     ├─ Consulta SOQL                (filtros, orden y agregados para los KPI)
+     └─ Crear / Actualizar oportunidad (escritura)
                 │
                 ▼
      Conector de Salesforce de Power Platform  →  Org de Salesforce
 ```
 
-- **Servidor MCP de Salesforce:** herramienta principal. Viene incluido en el conector estándar de Salesforce y permite buscar, consultar, crear y actualizar registros.
+- **Servidor MCP de Salesforce:** viene incluido en el conector estándar. **Solo lee** cuentas, oportunidades, leads y casos, busca con SOSL y crea o modifica *casos*. **No crea ni actualiza oportunidades.**
+- **Crear / Actualizar oportunidad** (acciones *Create record* y *Update record (V3)* del conector, con el objeto fijado en `Opportunity`): escriben en Salesforce.
 - **Consulta SOQL** (acción *Execute a SOQL query*): consultas de solo lectura en SOQL, el "SQL de Salesforce", con filtros, orden, agregados y relaciones. Es la base para calcular los KPI.
 
 ## Requisitos
@@ -121,14 +123,18 @@ En **Build → Herramientas → Añadir**, busca **Salesforce**, añade estas do
 
 | Herramienta | Elegir | Por qué |
 |---|---|---|
-| **MCP server for Salesforce** | ✅ | Consultar, crear y actualizar |
+| **MCP server for Salesforce** | ✅ | Lectura de cuentas, oportunidades, leads y casos |
 | **Execute a SOQL query** | ✅ | Consultas exactas para los KPI y los filtros |
+| **Create record** → renómbrala `Crear oportunidad en Salesforce` | ✅ | Crear oportunidades (ver nota) |
+| **Update record (V3)** → renómbrala `Actualizar oportunidad en Salesforce` | ✅ | Modificar oportunidades (ver nota) |
 | Execute **SOSL** search query | ❌ | Búsqueda de texto libre; no sirve para filtrar ni agregar |
 | Get object types | ❌ | Solo lista los tipos de objeto |
 
 > Las skills e instrucciones se refieren a la herramienta SOQL como **"Execute a SOQL query"**, que es el nombre por defecto. Si la renombras, actualiza también esas referencias.
 
 > Por defecto las herramientas usan las **credenciales del usuario** (`authMode: Invoker`), así que cada usuario conecta con su propia cuenta de Salesforce la primera vez.
+
+> **Crear y actualizar oportunidades.** Al añadir *Create record* y *Update record (V3)*, en **Salesforce Object Type** elige un valor fijo, **Opportunity**, no «rellenar con IA». Así aparecen los campos de la oportunidad como entradas. Deja que la IA rellene `Name`, `AccountId`, `StageName`, `CloseDate`, `Amount` y `Probability` (y `Record Id` en la de actualizar). Ponles exactamente los nombres de la tabla: las instrucciones y las skills se refieren a ellas así.
 
 En [`github-copilot-harness/tools/`](github-copilot-harness/tools) tienes el YAML que genera Copilot Studio para cada herramienta, como referencia.
 
@@ -180,8 +186,12 @@ En **Herramientas → Agregar una herramienta**, busca **Salesforce**, añade es
 |---|---|---|
 | **MCP server for Salesforce** | `Salesforce (MCP)` | Servidor MCP oficial de Salesforce. Permite buscar, consultar, crear y actualizar registros del CRM. |
 | **Execute a SOQL query** | `Consultar Salesforce (SOQL)` | Ejecuta una consulta SOQL de solo lectura en Salesforce para obtener cuentas, contactos u oportunidades con filtros, ordenación o agregaciones. |
+| **Create record** | `Crear oportunidad en Salesforce` | Crea una oportunidad en Salesforce. Úsala solo tras la confirmación del usuario. |
+| **Update record (V3)** | `Actualizar oportunidad en Salesforce` | Modifica una oportunidad existente (fase, importe, probabilidad, fecha de cierre) a partir de su Id. Úsala solo tras la confirmación del usuario. |
 
 > En esta versión, las instrucciones y los temas se refieren a la herramienta SOQL como **"Consultar Salesforce (SOQL)"**. Ponle exactamente ese nombre.
+
+> **Crear y actualizar oportunidades.** Al añadir *Create record* y *Update record (V3)*, en **Salesforce Object Type** elige un valor fijo, **Opportunity**, no «rellenar con IA». Así aparecen los campos de la oportunidad como entradas. Deja que la IA rellene `Name`, `AccountId`, `StageName`, `CloseDate`, `Amount` y `Probability` (y `Record Id` en la de actualizar). Ponles exactamente los nombres de la tabla: las instrucciones y las skills se refieren a ellas así.
 
 En [`standard-harness/tools/`](standard-harness/tools) tienes el YAML de referencia de cada herramienta.
 
@@ -234,6 +244,7 @@ En **Probar**, en una conversación nueva:
   - en el **harness estándar** son `TaskDialog`, con `InvokeExternalAgentTaskAction` para MCP o `InvokeConnectorTaskAction` para la acción de conector.
 - **Si creas componentes por API,** cada herramienta debe quedar vinculada a su referencia de conexión con la relación de Dataverse `botcomponent_connectionreference`. Si falta, el agente responde *"BotDefinitionOverride has unresolved references: … missing connection reference(s)"*. Añadiendo las herramientas desde la interfaz se evita.
 - **La acción SOQL devuelve un objeto sin esquema.** Por eso en la versión B es el orquestador quien calcula los valores y se los pasa al tema, en lugar de llamar al conector desde el propio tema.
+- **El servidor MCP de Salesforce no escribe oportunidades.** Solo expone `ExecuteSOSLQuery`, `GetOpportunities`, `GetLeads`, `GetAccounts`, `GetCases`, `PostCase` y `PatchCase`. Si el agente solo tiene MCP para escribir, al confirmar una oportunidad no encuentra cómo crearla y salta el tema *Remitir a un superior*. Para crear y actualizar se necesitan las acciones *Create record* y *Update record (V3)*.
 - **Usa SOQL, no SOSL,** para análisis: SOSL solo busca texto.
 
 ## Estructura del repositorio

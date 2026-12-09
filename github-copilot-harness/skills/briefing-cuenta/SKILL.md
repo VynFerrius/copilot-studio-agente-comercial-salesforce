@@ -59,7 +59,7 @@ Transporte · Madrid, ES · Cliente directo · <fecha de hoy>
 Los valores del ejemplo son ilustrativos: usa siempre los de Salesforce. Las oportunidades ganadas o perdidas van al final con ✅ o ❌ en lugar del semáforo.
 
 ## 5. Siguientes pasos según la opción elegida
-- "Actualizar una oportunidad": pregunta cuál y qué cambiar, muestra el cambio y pide confirmación antes de guardarlo con la herramienta de Salesforce (MCP).
+- "Actualizar una oportunidad": pregunta cuál y qué cambiar, muestra el cambio y pide confirmación antes de guardarlo con la herramienta "Actualizar oportunidad en Salesforce".
 - "Nueva oportunidad": aplica la skill "alta-oportunidad" con esta cuenta ya rellenada.
 - "Ver pipeline completo": aplica la skill "revision-pipeline".
 - Excel, Word o PowerPoint: aplica la skill "informe-office" con estos datos.

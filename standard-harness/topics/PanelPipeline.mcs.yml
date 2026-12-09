@@ -1,5 +1,5 @@
 kind: AdaptiveDialog
-modelDescription: "Muestra un panel visual (tarjeta adaptativa) del pipeline comercial de Salesforce con KPI, gráficas de barras por fase y por sector, top de oportunidades y botones de acción y de exportación. Para las oportunidades en riesgo usa el tema 'Oportunidades en riesgo'. Úsalo SIEMPRE que el usuario pregunte por el pipeline, la previsión, el forecast, cómo vamos o las oportunidades abiertas, DESPUÉS de obtener las oportunidades con 'Consultar Salesforce (SOQL)' (SELECT Name, StageName, Amount, Probability, CloseDate, IsClosed, IsWon, Account.Name, Account.Industry FROM Opportunity). Calcula tú los valores de entrada a partir de esos datos."
+modelDescription: "Muestra un panel visual (tarjeta adaptativa) del pipeline comercial de Salesforce con KPI, gráficas de barras por fase y por sector, top de oportunidades y botones de acción y de exportación a Excel o PDF. Para las oportunidades en riesgo usa el tema 'Oportunidades en riesgo'. Úsalo SIEMPRE que el usuario pregunte por el pipeline, la previsión, el forecast, cómo vamos o las oportunidades abiertas, DESPUÉS de obtener las oportunidades con 'Consultar Salesforce (SOQL)' (SELECT Name, StageName, Amount, Probability, CloseDate, IsClosed, IsWon, Account.Name, Account.Industry FROM Opportunity). Calcula tú los valores de entrada a partir de esos datos."
 inputs:
   - kind: AutomaticTaskInput
     propertyName: PipelineAbierto
@@ -189,8 +189,7 @@ beginDialog:
                     spacing: "Small",
                     actions: [
                       { type: "Action.Submit", title: "📊 Excel", data: "Exporta el pipeline a Excel" },
-                      { type: "Action.Submit", title: "📝 Word", data: "Exporta el pipeline a un informe en Word" },
-                      { type: "Action.Submit", title: "📽️ PowerPoint", data: "Exporta el pipeline a una presentación de PowerPoint" }
+                      { type: "Action.Submit", title: "📄 PDF", data: "Exporta el pipeline a un informe PDF" }
                     ]
                   }
                 ]

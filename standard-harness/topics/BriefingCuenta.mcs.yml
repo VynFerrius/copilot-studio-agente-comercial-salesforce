@@ -182,8 +182,7 @@ beginDialog:
                     spacing: "Small",
                     actions: [
                       { type: "Action.Submit", title: "📊 Excel", data: "Exporta este briefing a Excel" },
-                      { type: "Action.Submit", title: "📝 Word", data: "Exporta este briefing a un documento Word" },
-                      { type: "Action.Submit", title: "📽️ PowerPoint", data: "Exporta este briefing a una presentación de PowerPoint" }
+                      { type: "Action.Submit", title: "📄 PDF", data: "Exporta este briefing a un informe PDF" }
                     ]
                   }
                 ]

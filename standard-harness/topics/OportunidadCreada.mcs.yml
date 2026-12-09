@@ -1,0 +1,136 @@
+kind: AdaptiveDialog
+modelDescription: "Muestra una tarjeta de confirmación con los datos de una oportunidad que se acaba de crear en Salesforce, con los botones 'Gracias, eso es todo' y 'Seguir hablando'. Úsalo SIEMPRE justo después de crear una oportunidad con 'Crear oportunidad en Salesforce', con los datos que devuelve Salesforce."
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: Id
+    description: Id de Salesforce de la oportunidad creada (el que devuelve 'Crear oportunidad en Salesforce').
+
+  - kind: AutomaticTaskInput
+    propertyName: Nombre
+    description: Nombre de la oportunidad creada.
+
+  - kind: AutomaticTaskInput
+    propertyName: Cuenta
+    description: Nombre de la cuenta a la que pertenece la oportunidad.
+
+  - kind: AutomaticTaskInput
+    propertyName: Fase
+    description: Fase de la oportunidad en español (por ejemplo Prospección o Propuesta/Oferta).
+
+  - kind: AutomaticTaskInput
+    propertyName: Importe
+    description: Importe en euros, número sin formato. 0 si no tiene.
+
+  - kind: AutomaticTaskInput
+    propertyName: Probabilidad
+    description: Probabilidad en %, número entero.
+
+  - kind: AutomaticTaskInput
+    propertyName: FechaCierre
+    description: Fecha de cierre en formato AAAA-MM-DD.
+
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Oportunidad creada
+    triggerQueries:
+      - Oportunidad creada
+
+  actions:
+    - kind: SendActivity
+      id: cardOportunidadCreada
+      activity:
+        attachments:
+          - kind: AdaptiveCardTemplate
+            cardContent: |-
+              ={
+                type: "AdaptiveCard",
+                '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
+                version: "1.5",
+                msteams: { width: "Full" },
+                body: [
+                  {
+                    type: "Container",
+                    style: "good",
+                    bleed: true,
+                    items: [
+                      { type: "TextBlock", text: "✅ Oportunidad creada en Salesforce", size: "Large", weight: "Bolder", isSubtle: false, wrap: true },
+                      { type: "TextBlock", text: "Id " & Topic.Id, size: "Small", weight: "Default", isSubtle: true, wrap: true }
+                    ]
+                  },
+                  {
+                    type: "TextBlock",
+                    text: Topic.Nombre,
+                    size: "ExtraLarge",
+                    weight: "Bolder",
+                    spacing: "Medium",
+                    wrap: true
+                  },
+                  {
+                    type: "ColumnSet",
+                    spacing: "Medium",
+                    columns: [
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "💶 Importe", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(Topic.Importe / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
+                      ]},
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "🧭 Fase", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Topic.Fase, size: "Medium", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
+                      ]},
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "📅 Cierre", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(DateValue(Topic.FechaCierre), "dd/mm/yyyy"), size: "Medium", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
+                      ]}
+                    ]
+                  },
+                  {
+                    type: "FactSet",
+                    spacing: "Medium",
+                    facts: [
+                      { title: "🏢 Cuenta", value: Topic.Cuenta },
+                      { title: "🎯 Probabilidad", value: Left("██████████", Round(Topic.Probabilidad / 10, 0)) & Left("░░░░░░░░░░", 10 - Round(Topic.Probabilidad / 10, 0)) & "  " & Text(Topic.Probabilidad) & " %" }
+                    ]
+                  },
+                  {
+                    type: "ActionSet",
+                    spacing: "Large",
+                    separator: true,
+                    actions: [
+                      { type: "Action.Submit", title: "🙏 Gracias, eso es todo", style: "default", data: "Gracias, eso es todo" },
+                      { type: "Action.Submit", title: "💬 Seguir hablando", style: "positive", data: "Quiero seguir hablando" }
+                    ]
+                  }
+                ]
+              }
+
+inputType:
+  properties:
+    Cuenta:
+      displayName: Cuenta
+      type: String
+
+    Fase:
+      displayName: Fase
+      type: String
+
+    FechaCierre:
+      displayName: FechaCierre
+      type: String
+
+    Id:
+      displayName: Id
+      type: String
+
+    Importe:
+      displayName: Importe
+      type: Number
+
+    Nombre:
+      displayName: Nombre
+      type: String
+
+    Probabilidad:
+      displayName: Probabilidad
+      type: Number

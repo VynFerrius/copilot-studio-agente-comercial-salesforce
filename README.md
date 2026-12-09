@@ -197,7 +197,7 @@ En [`standard-harness/tools/`](standard-harness/tools) tienes el YAML de referen
 
 ### B3 · Temas con tarjetas adaptativas
 
-Crea cuatro temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde cero → menú ⋯ → Abrir editor de código**, pega el YAML y guarda.
+Crea seis temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde cero → menú ⋯ → Abrir editor de código**, pega el YAML y guarda.
 
 | Tema | YAML | Qué muestra | Botones |
 |---|---|---|---|
@@ -205,6 +205,8 @@ Crea cuatro temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde c
 | **Briefing de cuenta** | [`BriefingCuenta.mcs.yml`](standard-harness/topics/BriefingCuenta.mcs.yml) | Cabecera de la cuenta, 4 KPI, oportunidades con barra de probabilidad en color de semáforo, contactos con iniciales, riesgos y próximos pasos | ✏️ Actualizar · ➕ Nueva · 📊 Ver pipeline · 📊 Excel · 📄 PDF |
 | **Oportunidades en riesgo** | [`RiesgosPipeline.mcs.yml`](standard-harness/topics/RiesgosPipeline.mcs.yml) | Oportunidades en riesgo con semáforo, cuenta, importe, cierre y motivo | ✏️ Actualizar · 📊 Volver al pipeline |
 | **Confirmar nueva oportunidad** | [`ConfirmarOportunidad.mcs.yml`](standard-harness/topics/ConfirmarOportunidad.mcs.yml) | Ficha con los datos y una barra de probabilidad | ✅ Crear · ✏️ Cambiar datos · ❌ Cancelar |
+| **Oportunidad creada** | [`OportunidadCreada.mcs.yml`](standard-harness/topics/OportunidadCreada.mcs.yml) | Confirmación con el Id, importe, fase, cierre, cuenta y barra de probabilidad | 🙏 Gracias, eso es todo · 💬 Seguir hablando |
+| **Seguir hablando** | [`SeguirHablando.mcs.yml`](standard-harness/topics/SeguirHablando.mcs.yml) | Pregunta qué quiere hacer el usuario a continuación | — |
 
 **Cómo funcionan:**
 1. El orquestador consulta Salesforce con **Consultar Salesforce (SOQL)** y calcula los valores.
@@ -231,7 +233,7 @@ En **Probar**, en una conversación nueva:
 
 1. `¿Cómo va el pipeline?`, y después pulsa **⚠️ Ver en riesgo**.
 2. `Prepárame la reunión con Ferrovías Ibéricas`, y después pulsa **📄 PDF**.
-3. `Crea una oportunidad de 3 M€ para Banco Mediterráneo: "Ciberseguridad cloud", cierre 31/03/2027`, y después pulsa **✅ Crear oportunidad**.
+3. `Crea una oportunidad de 3 M€ para Banco Mediterráneo: "Ciberseguridad cloud", cierre 31/03/2027`, pulsa **✅ Crear oportunidad** y, en la tarjeta de confirmación, **💬 Seguir hablando**.
 
 ---
 
@@ -270,10 +272,14 @@ En **Probar**, en una conversación nueva:
     │   ├── PanelPipeline.mcs.yml
     │   ├── RiesgosPipeline.mcs.yml
     │   ├── BriefingCuenta.mcs.yml
-    │   └── ConfirmarOportunidad.mcs.yml
+    │   ├── ConfirmarOportunidad.mcs.yml
+    │   ├── OportunidadCreada.mcs.yml
+    │   └── SeguirHablando.mcs.yml
     └── tools/
         ├── Salesforce-MCP.mcs.yml
-        └── Consultar-Salesforce-SOQL.mcs.yml
+        ├── Consultar-Salesforce-SOQL.mcs.yml
+        ├── Crear-oportunidad.mcs.yml
+        └── Actualizar-oportunidad.mcs.yml
 ```
 
 ## Referencias

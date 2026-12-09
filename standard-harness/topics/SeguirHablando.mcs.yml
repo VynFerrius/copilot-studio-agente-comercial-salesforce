@@ -1,0 +1,16 @@
+kind: AdaptiveDialog
+modelDescription: "Responde cuando el usuario dice que quiere seguir hablando o continuar (por ejemplo al pulsar 'Seguir hablando'), preguntándole qué le gustaría hacer ahora."
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Seguir hablando
+    triggerQueries:
+      - Quiero seguir hablando
+      - Seguir hablando
+      - Quiero continuar
+
+  actions:
+    - kind: SendActivity
+      id: sendSeguir
+      activity: ¡Genial! 😊 ¿Qué te gustaría hacer ahora? Puedo revisar el pipeline, preparar el briefing de una cuenta, ver las oportunidades en riesgo, crear o actualizar una oportunidad, o exportar la información a Excel o PDF.

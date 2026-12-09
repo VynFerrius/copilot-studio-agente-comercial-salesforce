@@ -185,19 +185,23 @@ En [`standard-harness/tools/`](standard-harness/tools) tienes el YAML de referen
 
 ### B3 · Temas con tarjetas adaptativas
 
-Crea tres temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde cero → menú ⋯ → Abrir editor de código**, pega el YAML y guarda.
+Crea cuatro temas nuevos. Para cada uno: **Temas → Agregar un tema → Desde cero → menú ⋯ → Abrir editor de código**, pega el YAML y guarda.
 
 | Tema | YAML | Qué muestra | Botones |
 |---|---|---|---|
-| **Panel de pipeline** | [`PanelPipeline.mcs.yml`](standard-harness/topics/PanelPipeline.mcs.yml) | Banda de título, 4 KPI, embudo por fase y reparto por sector en barras, top 5 con semáforo | ⚠️ Ver en riesgo · 🏢 Briefing · ➕ Nueva oportunidad · 📊 Excel · 📝 Word · 📽️ PowerPoint |
+| **Panel de pipeline** | [`PanelPipeline.mcs.yml`](standard-harness/topics/PanelPipeline.mcs.yml) | Banda de título, 4 KPI, embudo por fase y reparto por sector con barras de bloques en color, top 5 con semáforo | ⚠️ Ver en riesgo · 🏢 Briefing · ➕ Nueva oportunidad · 📊 Excel · 📝 Word · 📽️ PowerPoint |
 | **Briefing de cuenta** | [`BriefingCuenta.mcs.yml`](standard-harness/topics/BriefingCuenta.mcs.yml) | Cabecera de la cuenta, 4 KPI, oportunidades con barra de probabilidad en color de semáforo, contactos con iniciales, riesgos y próximos pasos | ✏️ Actualizar · ➕ Nueva · 📊 Ver pipeline · Excel · Word · PowerPoint |
+| **Oportunidades en riesgo** | [`RiesgosPipeline.mcs.yml`](standard-harness/topics/RiesgosPipeline.mcs.yml) | Oportunidades en riesgo con semáforo, cuenta, importe, cierre y motivo | ✏️ Actualizar · 📊 Volver al pipeline |
 | **Confirmar nueva oportunidad** | [`ConfirmarOportunidad.mcs.yml`](standard-harness/topics/ConfirmarOportunidad.mcs.yml) | Ficha con los datos y una barra de probabilidad | ✅ Crear · ✏️ Cambiar datos · ❌ Cancelar |
 
 **Cómo funcionan:**
 1. El orquestador consulta Salesforce con **Consultar Salesforce (SOQL)** y calcula los valores.
 2. Llama al tema pasándole los datos como **entradas** (KPI, y listas en formato `campo|campo;campo|campo`).
-3. El tema pinta la tarjeta con **Power Fx**. Las barras son columnas de color con ancho proporcional, así que se ven en cualquier canal, también en el panel de prueba.
-4. Al pulsar un botón, el tema devuelve la salida **`AccionUsuario`**, con lo que el agente debe hacer después: mostrar la tarjeta de riesgos, pedir datos, crear la oportunidad, generar el fichero…
+3. El tema pinta la tarjeta con **Power Fx**. Las barras son bloques de texto en color (`██████░░░░`), así que se ven en cualquier canal, también en el panel de prueba. En Teams la tarjeta ocupa todo el ancho (`msteams.width: "Full"`).
+4. Las tarjetas solo **se muestran**: el tema termina al enviarlas, sin esperar respuesta.
+5. Cada botón es un `Action.Submit` con una **frase** como `data` (por ejemplo `"Exporta el pipeline a Excel"` o `"Sí, confirmo: crea la oportunidad…"`). El canal la envía como un mensaje del usuario y el orquestador la atiende como cualquier otra petición.
+
+> **Por qué no `Ask with adaptive card`:** al pulsar un botón, el canal envía un mensaje **sin texto** y con los datos en `value`. Si un tema que llama el orquestador espera esa respuesta y devuelve una salida, el orquestador se queda con un turno vacío y salta el tema *Alternativa*. Con botones que envían una frase, el flujo sigue siendo conversacional.
 
 ### B4 · Probar
 
@@ -241,6 +245,7 @@ En **Probar**, en una conversación nueva:
     ├── instructions.md
     ├── topics/
     │   ├── PanelPipeline.mcs.yml
+    │   ├── RiesgosPipeline.mcs.yml
     │   ├── BriefingCuenta.mcs.yml
     │   └── ConfirmarOportunidad.mcs.yml
     └── tools/

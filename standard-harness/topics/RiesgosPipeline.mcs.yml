@@ -1,0 +1,90 @@
+kind: AdaptiveDialog
+modelDescription: "Muestra una tarjeta visual con las oportunidades abiertas en riesgo de Salesforce (semáforo, oportunidad, cuenta, importe, cierre y motivo) y botones para actuar. Úsalo SIEMPRE que el usuario pregunte qué oportunidades están en riesgo o pulse 'Ver en riesgo', DESPUÉS de obtener las oportunidades abiertas con 'Consultar Salesforce (SOQL)' (SELECT Name, StageName, Amount, Probability, CloseDate, Account.Name FROM Opportunity WHERE IsClosed = false)."
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: Riesgos
+    description: "Oportunidades abiertas en riesgo, ordenadas de más a menos grave, formato 'Semáforo|Nombre|Cuenta|Importe|Cierre dd/mm/aaaa|Motivo breve' separadas por ';'. Semáforo: 🔴 si el cierre está vencido o a menos de 60 días con probabilidad < 50; 🟡 si probabilidad < 40. Cadena vacía si no hay ninguna."
+
+  - kind: AutomaticTaskInput
+    propertyName: ImporteEnRiesgo
+    description: Suma de Amount (euros) de las oportunidades en riesgo. Número sin formato; 0 si no hay.
+
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    displayName: Oportunidades en riesgo
+    triggerQueries:
+      - Qué oportunidades están en riesgo
+      - Ver en riesgo
+      - Oportunidades en riesgo
+
+  actions:
+    - kind: SendActivity
+      id: cardRiesgos
+      activity:
+        attachments:
+          - kind: AdaptiveCardTemplate
+            cardContent: |-
+              ={
+                type: "AdaptiveCard",
+                '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
+                version: "1.5",
+                msteams: { width: "Full" },
+                body: [
+                  {
+                    type: "Container",
+                    style: "attention",
+                    bleed: true,
+                    items: [
+                      { type: "TextBlock", text: "⚠️ Oportunidades en riesgo", size: "Large", weight: "Bolder", isSubtle: false, wrap: true },
+                      { type: "TextBlock", text: If(IsBlank(Topic.Riesgos) || Topic.Riesgos = "", "No hay oportunidades en riesgo. 🎉", Text(CountRows(Filter(Split(Topic.Riesgos, ";"), !IsBlank(Value) && Value <> ""))) & " oportunidades · " & Text(Topic.ImporteEnRiesgo / 1000000, "#,##0.0") & " M€ en juego"), size: "Default", weight: "Default", isSubtle: true, wrap: true }
+                    ]
+                  },
+                  {
+                    type: "Container",
+                    items: ForAll(
+                      Filter(Split(Topic.Riesgos, ";"), !IsBlank(Value) && Value <> ""),
+                      With(
+                        { r: Split(ThisRecord.Value, "|") },
+                        {
+                          type: "ColumnSet",
+                          spacing: "Medium",
+                          separator: true,
+                          columns: [
+                            { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Index(r, 1).Value, size: "Large", isSubtle: false, color: "Default", wrap: false }
+                            ]},
+                            { type: "Column", width: "stretch", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: "**" & Index(r, 2).Value & "** · " & Index(r, 3).Value, size: "Default", isSubtle: false, color: "Default", wrap: true },
+                              { type: "TextBlock", text: "📅 " & Index(r, 5).Value & " · " & Index(r, 6).Value, size: "Small", isSubtle: true, color: "Default", wrap: true }
+                            ]},
+                            { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Text(Value(Index(r, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Default", isSubtle: false, color: "Attention", wrap: false }
+                            ]}
+                          ]
+                        }
+                      )
+                    )
+                  },
+                  {
+                    type: "ActionSet",
+                    spacing: "Medium",
+                    separator: true,
+                    actions: [
+                      { type: "Action.Submit", title: "✏️ Actualizar una oportunidad", data: "Quiero actualizar una de las oportunidades en riesgo" },
+                      { type: "Action.Submit", title: "📊 Volver al pipeline", data: "¿Cómo va el pipeline?" }
+                    ]
+                  }
+                ]
+              }
+
+inputType:
+  properties:
+    ImporteEnRiesgo:
+      displayName: ImporteEnRiesgo
+      type: Number
+
+    Riesgos:
+      displayName: Riesgos
+      type: String

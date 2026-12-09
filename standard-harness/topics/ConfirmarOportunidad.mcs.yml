@@ -1,5 +1,5 @@
 kind: AdaptiveDialog
-modelDescription: "Muestra una ficha (tarjeta adaptativa) con los datos de una oportunidad nueva para que el usuario la confirme antes de crearla en Salesforce, con los botones Crear, Cambiar datos y Cancelar. Úsalo SIEMPRE antes de crear una oportunidad, cuando ya tengas la cuenta (con su Id de Salesforce), el nombre, la fase y la fecha de cierre."
+modelDescription: "Muestra una ficha (tarjeta adaptativa) con los datos de una oportunidad nueva para que el usuario la confirme antes de crearla en Salesforce, con los botones Crear, Cambiar datos y Cancelar. Úsalo SIEMPRE antes de crear una oportunidad, cuando ya tengas la cuenta (con su Id de Salesforce), el nombre, la fase y la fecha de cierre. No crees la oportunidad hasta que el usuario responda 'Sí, confirmo: crea la oportunidad…'."
 inputs:
   - kind: AutomaticTaskInput
     propertyName: Cuenta
@@ -38,101 +38,66 @@ beginDialog:
       - Confirmar nueva oportunidad
 
   actions:
-    - kind: AdaptiveCardPrompt
+    - kind: SendActivity
       id: cardConfirmar
-      card: |-
-        ={
-          type: "AdaptiveCard",
-          '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
-          version: "1.5",
-          msteams: { width: "Full" },
-          body: [
-            {
-              type: "Container",
-              style: "accent",
-              bleed: true,
-              items: [
-                { type: "TextBlock", text: "🆕 Nueva oportunidad", size: "Large", weight: "Bolder", isSubtle: false, wrap: true },
-                { type: "TextBlock", text: "Revisa los datos antes de crearla en Salesforce", size: "Small", weight: "Default", isSubtle: true, wrap: true }
-              ]
-            },
-            {
-              type: "TextBlock",
-              text: Topic.Nombre,
-              size: "ExtraLarge",
-              weight: "Bolder",
-              spacing: "Medium",
-              wrap: true
-            },
-            {
-              type: "FactSet",
-              spacing: "Medium",
-              facts: [
-                { title: "🏢 Cuenta", value: Topic.Cuenta },
-                { title: "🧭 Fase", value: Topic.Fase },
-                { title: "💶 Importe", value: Text(Topic.Importe, "#,##0") & " €" },
-                { title: "📅 Cierre", value: Text(DateValue(Topic.FechaCierre), "dd/mm/yyyy") },
-                { title: "🎯 Probabilidad", value: Text(Topic.Probabilidad) & " %" }
-              ]
-            },
-            {
-              type: "TextBlock",
-              text: Left("████████████████████", Round(Topic.Probabilidad / 5, 0)) & Left("░░░░░░░░░░░░░░░░░░░░", 20 - Round(Topic.Probabilidad / 5, 0)) & "  " & Text(Topic.Probabilidad) & " %",
-              size: "Medium",
-              color: "Good",
-              spacing: "Small",
-              wrap: false
-            },
-            {
-              type: "ActionSet",
-              spacing: "Large",
-              separator: true,
-              actions: [
-                { type: "Action.Submit", title: "✅ Crear oportunidad", style: "positive", data: { accion: "crear" } },
-                { type: "Action.Submit", title: "✏️ Cambiar datos", style: "default", data: { accion: "cambiar" } },
-                { type: "Action.Submit", title: "❌ Cancelar", style: "destructive", data: { accion: "cancelar" } }
-              ]
-            }
-          ]
-        }
-      output:
-        binding:
-          accion: Topic.Accion
-
-      outputType:
-        properties:
-          accion: String
-
-    - kind: ConditionGroup
-      id: condAccion
-      conditions:
-        - id: condCrear
-          condition: =Topic.Accion = "crear"
-          actions:
-            - kind: SetVariable
-              id: setOutCrear
-              variable: Topic.AccionUsuario
-              value: ="El usuario HA CONFIRMADO. Crea ahora la oportunidad en Salesforce (objeto Opportunity) con Name='" & Topic.Nombre & "', AccountId='" & Topic.CuentaId & "', StageName=<valor API en inglés de la fase '" & Topic.Fase & "'>, CloseDate='" & Topic.FechaCierre & "', Amount=" & Text(Topic.Importe) & ", Probability=" & Text(Topic.Probabilidad) & ". Después confirma en una frase con el Id creado."
-
-        - id: condCambiar
-          condition: =Topic.Accion = "cambiar"
-          actions:
-            - kind: SetVariable
-              id: setOutCambiar
-              variable: Topic.AccionUsuario
-              value: El usuario quiere cambiar algún dato de la nueva oportunidad. Pregúntale qué quiere cambiar y vuelve a mostrar el tema 'Confirmar nueva oportunidad' con los datos corregidos. No la crees todavía.
-
-        - id: condCancelar
-          condition: =Topic.Accion = "cancelar"
-          actions:
-            - kind: SendActivity
-              id: sendCancelado
-              activity: ❌ Cancelado. No se ha creado ninguna oportunidad.
-
-            - kind: SetVariable
-              id: setOutCancelar
-              variable: Topic.AccionUsuario
-              value: El usuario ha cancelado el alta. No crees la oportunidad ni añadas nada más.
+      activity:
+        attachments:
+          - kind: AdaptiveCardTemplate
+            cardContent: |-
+              ={
+                type: "AdaptiveCard",
+                '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
+                version: "1.5",
+                msteams: { width: "Full" },
+                body: [
+                  {
+                    type: "Container",
+                    style: "accent",
+                    bleed: true,
+                    items: [
+                      { type: "TextBlock", text: "🆕 Nueva oportunidad", size: "Large", weight: "Bolder", isSubtle: false, wrap: true },
+                      { type: "TextBlock", text: "Revisa los datos antes de crearla en Salesforce", size: "Small", weight: "Default", isSubtle: true, wrap: true }
+                    ]
+                  },
+                  {
+                    type: "TextBlock",
+                    text: Topic.Nombre,
+                    size: "ExtraLarge",
+                    weight: "Bolder",
+                    spacing: "Medium",
+                    wrap: true
+                  },
+                  {
+                    type: "FactSet",
+                    spacing: "Medium",
+                    facts: [
+                      { title: "🏢 Cuenta", value: Topic.Cuenta },
+                      { title: "🧭 Fase", value: Topic.Fase },
+                      { title: "💶 Importe", value: Text(Topic.Importe, "#,##0") & " €" },
+                      { title: "📅 Cierre", value: Text(DateValue(Topic.FechaCierre), "dd/mm/yyyy") },
+                      { title: "🎯 Probabilidad", value: Text(Topic.Probabilidad) & " %" }
+                    ]
+                  },
+                  {
+                    type: "TextBlock",
+                    text: Left("████████████████████", Round(Topic.Probabilidad / 5, 0)) & Left("░░░░░░░░░░░░░░░░░░░░", 20 - Round(Topic.Probabilidad / 5, 0)) & "  " & Text(Topic.Probabilidad) & " %",
+                    size: "Medium",
+                    color: "Good",
+                    spacing: "Small",
+                    wrap: false
+                  },
+                  {
+                    type: "ActionSet",
+                    spacing: "Large",
+                    separator: true,
+                    actions: [
+                      { type: "Action.Submit", title: "✅ Crear oportunidad", style: "positive", data: "Sí, confirmo: crea la oportunidad «" & Topic.Nombre & "» en " & Topic.Cuenta },
+                      { type: "Action.Submit", title: "✏️ Cambiar datos", style: "default", data: "Quiero cambiar algún dato de la oportunidad" },
+                      { type: "Action.Submit", title: "❌ Cancelar", style: "destructive", data: "Cancela, no crees la oportunidad" }
+                    ]
+                  }
+                ]
+              }
 
 inputType:
   properties:
@@ -164,9 +129,3 @@ inputType:
       displayName: Probabilidad
       type: Number
 
-outputType:
-  properties:
-    AccionUsuario:
-      displayName: AccionUsuario
-      description: Qué ha decidido el usuario en la ficha y qué debe hacer el agente a continuación.
-      type: String

@@ -1,5 +1,5 @@
 kind: AdaptiveDialog
-modelDescription: "Muestra un panel visual (tarjeta adaptativa) del pipeline comercial de Salesforce con KPI, gráficas de barras por fase y por sector, top de oportunidades y botones de acción y de exportación. Úsalo SIEMPRE que el usuario pregunte por el pipeline, la previsión, el forecast, cómo vamos o las oportunidades abiertas, DESPUÉS de obtener las oportunidades con 'Consultar Salesforce (SOQL)' (SELECT Name, StageName, Amount, Probability, CloseDate, IsClosed, IsWon, Account.Name, Account.Industry FROM Opportunity). Calcula tú los valores de entrada a partir de esos datos."
+modelDescription: "Muestra un panel visual (tarjeta adaptativa) del pipeline comercial de Salesforce con KPI, gráficas de barras por fase y por sector, top de oportunidades y botones de acción y de exportación. Para las oportunidades en riesgo usa el tema 'Oportunidades en riesgo'. Úsalo SIEMPRE que el usuario pregunte por el pipeline, la previsión, el forecast, cómo vamos o las oportunidades abiertas, DESPUÉS de obtener las oportunidades con 'Consultar Salesforce (SOQL)' (SELECT Name, StageName, Amount, Probability, CloseDate, IsClosed, IsWon, Account.Name, Account.Industry FROM Opportunity). Calcula tú los valores de entrada a partir de esos datos."
 inputs:
   - kind: AutomaticTaskInput
     propertyName: PipelineAbierto
@@ -29,9 +29,6 @@ inputs:
     propertyName: TopOportunidades
     description: "Las 5 oportunidades abiertas de mayor importe, formato 'Nombre|Cuenta|Fase en español|Importe|Probabilidad|FechaCierre dd/mm/aaaa|Semáforo' separadas por ';'. Semáforo: 🔴 si el cierre está vencido o a menos de 60 días con probabilidad < 50; 🟡 si probabilidad < 40; 🟢 en otro caso."
 
-  - kind: AutomaticTaskInput
-    propertyName: Riesgos
-    description: "Oportunidades abiertas en riesgo (semáforo 🔴 o 🟡), formato 'Semáforo|Nombre|Cuenta|Importe|Motivo breve' separadas por ';'. Cadena vacía si no hay ninguna."
 
 beginDialog:
   kind: OnRecognizedIntent
@@ -56,250 +53,148 @@ beginDialog:
       variable: Topic.TotalSector
       value: =Sum(Split(Topic.Sectores, ";"), Value(Last(Split(Value, "|")).Value))
 
-    - kind: AdaptiveCardPrompt
+    - kind: SendActivity
       id: cardPanelPipeline
-      card: |-
-        ={
-          type: "AdaptiveCard",
-          '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
-          version: "1.5",
-          msteams: { width: "Full" },
-          body: [
-            {
-              type: "Container",
-              style: "accent",
-              bleed: true,
-              items: [
-                { type: "TextBlock", text: "📊 Pipeline comercial", size: "ExtraLarge", weight: "Bolder", wrap: true },
-                { type: "TextBlock", text: "Salesforce · " & Text(Today(), "dd/mm/yyyy"), isSubtle: true, spacing: "None", wrap: true }
-              ]
-            },
-            {
-              type: "ColumnSet",
-              spacing: "Medium",
-              columns: [
-                { type: "Column", width: "stretch", style: "emphasis", items: [
-                  { type: "TextBlock", text: "💼 Pipeline abierto", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.PipelineAbierto / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
-                ]},
-                { type: "Column", width: "stretch", style: "emphasis", items: [
-                  { type: "TextBlock", text: "⚖️ Ponderado", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.Ponderado / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Good", spacing: "None", wrap: true }
-                ]},
-                { type: "Column", width: "stretch", style: "emphasis", items: [
-                  { type: "TextBlock", text: "🔢 Abiertas", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.NumAbiertas), size: "Large", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
-                ]},
-                { type: "Column", width: "stretch", style: "emphasis", items: [
-                  { type: "TextBlock", text: "🏆 Éxito", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.TasaExito) & " %", size: "Large", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
-                ]}
-              ]
-            },
-            { type: "TextBlock", text: "📈 Embudo por fase", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
-            {
-              type: "Container",
-              items: ForAll(
-                Split(Topic.Fases, ";"),
-                With(
-                  { p: Split(ThisRecord.Value, "|") },
+      activity:
+        attachments:
+          - kind: AdaptiveCardTemplate
+            cardContent: |-
+              ={
+                type: "AdaptiveCard",
+                '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
+                version: "1.5",
+                msteams: { width: "Full" },
+                body: [
+                  {
+                    type: "Container",
+                    style: "accent",
+                    bleed: true,
+                    items: [
+                      { type: "TextBlock", text: "📊 Pipeline comercial", size: "ExtraLarge", weight: "Bolder", wrap: true },
+                      { type: "TextBlock", text: "Salesforce · " & Text(Today(), "dd/mm/yyyy"), isSubtle: true, spacing: "None", wrap: true }
+                    ]
+                  },
                   {
                     type: "ColumnSet",
-                    spacing: "Small",
+                    spacing: "Medium",
                     columns: [
-                      { type: "Column", width: "150px", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: First(p).Value, size: "Small", weight: "Default", wrap: true }
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "💼 Pipeline abierto", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(Topic.PipelineAbierto / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
                       ]},
-                      { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Left("████████████████████", Max(1, Round(Value(Last(p).Value) / Topic.MaxFase * 20, 0))), size: "Small", weight: "Default", color: "Accent", wrap: false }
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "⚖️ Ponderado", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(Topic.Ponderado / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Good", spacing: "None", wrap: true }
                       ]},
-                      { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Text(Value(Last(p).Value) / 1000000, "#,##0.0") & " M€", size: "Small", weight: "Bolder", wrap: false }
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "🔢 Abiertas", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(Topic.NumAbiertas), size: "Large", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
+                      ]},
+                      { type: "Column", width: "stretch", style: "emphasis", items: [
+                        { type: "TextBlock", text: "🏆 Éxito", size: "Small", isSubtle: true, wrap: true },
+                        { type: "TextBlock", text: Text(Topic.TasaExito) & " %", size: "Large", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
                       ]}
                     ]
-                  }
-                )
-              )
-            },
-            { type: "TextBlock", text: "🏭 Pipeline por sector", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
-            {
-              type: "Container",
-              items: ForAll(
-                Split(Topic.Sectores, ";"),
-                With(
-                  { s: Split(ThisRecord.Value, "|") },
+                  },
+                  { type: "TextBlock", text: "📈 Embudo por fase", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
                   {
-                    type: "ColumnSet",
-                    spacing: "Small",
-                    columns: [
-                      { type: "Column", width: "150px", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: First(s).Value, size: "Small", weight: "Default", wrap: true }
-                      ]},
-                      { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Left("████████████████████", Max(1, Round(Value(Last(s).Value) / Topic.TotalSector * 20, 0))), size: "Small", weight: "Default", color: "Good", wrap: false }
-                      ]},
-                      { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Text(Round(Value(Last(s).Value) / Topic.TotalSector * 100, 0)) & " % · " & Text(Value(Last(s).Value) / 1000000, "#,##0.0") & " M€", size: "Small", weight: "Bolder", wrap: false }
-                      ]}
-                    ]
-                  }
-                )
-              )
-            },
-            { type: "TextBlock", text: "🔝 Top oportunidades", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
-            {
-              type: "Container",
-              items: ForAll(
-                Split(Topic.TopOportunidades, ";"),
-                With(
-                  { o: Split(ThisRecord.Value, "|") },
+                    type: "Container",
+                    items: ForAll(
+                      Split(Topic.Fases, ";"),
+                      With(
+                        { p: Split(ThisRecord.Value, "|") },
+                        {
+                          type: "ColumnSet",
+                          spacing: "Small",
+                          columns: [
+                            { type: "Column", width: "150px", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: First(p).Value, size: "Small", weight: "Default", wrap: true }
+                            ]},
+                            { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Left("████████████████████", Max(1, Round(Value(Last(p).Value) / Topic.MaxFase * 20, 0))), size: "Small", weight: "Default", color: "Accent", wrap: false }
+                            ]},
+                            { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Text(Value(Last(p).Value) / 1000000, "#,##0.0") & " M€", size: "Small", weight: "Bolder", wrap: false }
+                            ]}
+                          ]
+                        }
+                      )
+                    )
+                  },
+                  { type: "TextBlock", text: "🏭 Pipeline por sector", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
                   {
-                    type: "ColumnSet",
+                    type: "Container",
+                    items: ForAll(
+                      Split(Topic.Sectores, ";"),
+                      With(
+                        { s: Split(ThisRecord.Value, "|") },
+                        {
+                          type: "ColumnSet",
+                          spacing: "Small",
+                          columns: [
+                            { type: "Column", width: "150px", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: First(s).Value, size: "Small", weight: "Default", wrap: true }
+                            ]},
+                            { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Left("████████████████████", Max(1, Round(Value(Last(s).Value) / Topic.TotalSector * 20, 0))), size: "Small", weight: "Default", color: "Good", wrap: false }
+                            ]},
+                            { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Text(Round(Value(Last(s).Value) / Topic.TotalSector * 100, 0)) & " % · " & Text(Value(Last(s).Value) / 1000000, "#,##0.0") & " M€", size: "Small", weight: "Bolder", wrap: false }
+                            ]}
+                          ]
+                        }
+                      )
+                    )
+                  },
+                  { type: "TextBlock", text: "🔝 Top oportunidades", weight: "Bolder", size: "Medium", spacing: "Large", separator: true, wrap: true },
+                  {
+                    type: "Container",
+                    items: ForAll(
+                      Split(Topic.TopOportunidades, ";"),
+                      With(
+                        { o: Split(ThisRecord.Value, "|") },
+                        {
+                          type: "ColumnSet",
+                          spacing: "Small",
+                          columns: [
+                            { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Index(o, 7).Value, size: "Medium", isSubtle: false, spacing: "Default", horizontalAlignment: "Left", wrap: false }
+                            ]},
+                            { type: "Column", width: "stretch", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: "**" & Index(o, 1).Value & "**", size: "Small", isSubtle: false, spacing: "Default", horizontalAlignment: "Left", wrap: true },
+                              { type: "TextBlock", text: Index(o, 2).Value & " · " & Index(o, 3).Value & " · cierre " & Index(o, 6).Value, size: "Small", isSubtle: true, spacing: "None", horizontalAlignment: "Left", wrap: true }
+                            ]},
+                            { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
+                              { type: "TextBlock", text: Text(Value(Index(o, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Default", isSubtle: false, spacing: "Default", horizontalAlignment: "Right", wrap: false },
+                              { type: "TextBlock", text: Index(o, 5).Value & " %", size: "Small", isSubtle: true, spacing: "None", horizontalAlignment: "Right", wrap: false }
+                            ]}
+                          ]
+                        }
+                      )
+                    )
+                  },
+                  { type: "TextBlock", text: "Fuente: Salesforce", isSubtle: true, size: "Small", spacing: "Medium", wrap: true },
+                  {
+                    type: "ActionSet",
+                    spacing: "Medium",
+                    separator: true,
+                    actions: [
+                      { type: "Action.Submit", title: "⚠️ Ver en riesgo", data: "¿Qué oportunidades están en riesgo?" },
+                      { type: "Action.Submit", title: "🏢 Briefing de cuenta", data: "Quiero preparar el briefing de una cuenta" },
+                      { type: "Action.Submit", title: "➕ Nueva oportunidad", data: "Quiero crear una oportunidad nueva" }
+                    ]
+                  },
+                  {
+                    type: "ActionSet",
                     spacing: "Small",
-                    columns: [
-                      { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Index(o, 7).Value, size: "Medium", isSubtle: false, spacing: "Default", horizontalAlignment: "Left", wrap: false }
-                      ]},
-                      { type: "Column", width: "stretch", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: "**" & Index(o, 1).Value & "**", size: "Small", isSubtle: false, spacing: "Default", horizontalAlignment: "Left", wrap: true },
-                        { type: "TextBlock", text: Index(o, 2).Value & " · " & Index(o, 3).Value & " · cierre " & Index(o, 6).Value, size: "Small", isSubtle: true, spacing: "None", horizontalAlignment: "Left", wrap: true }
-                      ]},
-                      { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Text(Value(Index(o, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Default", isSubtle: false, spacing: "Default", horizontalAlignment: "Right", wrap: false },
-                        { type: "TextBlock", text: Index(o, 5).Value & " %", size: "Small", isSubtle: true, spacing: "None", horizontalAlignment: "Right", wrap: false }
-                      ]}
+                    actions: [
+                      { type: "Action.Submit", title: "📊 Excel", data: "Exporta el pipeline a Excel" },
+                      { type: "Action.Submit", title: "📝 Word", data: "Exporta el pipeline a un informe en Word" },
+                      { type: "Action.Submit", title: "📽️ PowerPoint", data: "Exporta el pipeline a una presentación de PowerPoint" }
                     ]
                   }
-                )
-              )
-            },
-            { type: "TextBlock", text: "Fuente: Salesforce", isSubtle: true, size: "Small", spacing: "Medium", wrap: true },
-            {
-              type: "ActionSet",
-              spacing: "Medium",
-              separator: true,
-              actions: [
-                { type: "Action.Submit", title: "⚠️ Ver en riesgo", data: { accion: "riesgo" } },
-                { type: "Action.Submit", title: "🏢 Briefing de cuenta", data: { accion: "briefing" } },
-                { type: "Action.Submit", title: "➕ Nueva oportunidad", data: { accion: "nueva" } }
-              ]
-            },
-            {
-              type: "ActionSet",
-              spacing: "Small",
-              actions: [
-                { type: "Action.Submit", title: "📊 Excel", data: { accion: "excel" } },
-                { type: "Action.Submit", title: "📝 Word", data: { accion: "word" } },
-                { type: "Action.Submit", title: "📽️ PowerPoint", data: { accion: "powerpoint" } }
-              ]
-            }
-          ]
-        }
-      output:
-        binding:
-          accion: Topic.Accion
-
-      outputType:
-        properties:
-          accion: String
-
-    - kind: ConditionGroup
-      id: condAccion
-      conditions:
-        - id: condRiesgo
-          condition: =Topic.Accion = "riesgo"
-          actions:
-            - kind: SendActivity
-              id: sendRiesgos
-              activity:
-                attachments:
-                  - kind: AdaptiveCardTemplate
-                    cardContent: |-
-                      ={
-                        type: "AdaptiveCard",
-                        '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
-                        version: "1.5",
-                        msteams: { width: "Full" },
-                        body: [
-                          {
-                            type: "Container",
-                            style: "attention",
-                            bleed: true,
-                            items: [
-                              { type: "TextBlock", text: "⚠️ Oportunidades en riesgo", size: "Large", weight: "Bolder", isSubtle: false, wrap: true },
-                              { type: "TextBlock", text: If(IsBlank(Topic.Riesgos) || Topic.Riesgos = "", "No hay oportunidades en riesgo. 🎉", "Cierre próximo o vencido, o probabilidad baja"), size: "Default", weight: "Default", isSubtle: true, wrap: true }
-                            ]
-                          },
-                          {
-                            type: "Container",
-                            items: ForAll(
-                              Filter(Split(Topic.Riesgos, ";"), !IsBlank(Value) && Value <> ""),
-                              With(
-                                { r: Split(ThisRecord.Value, "|") },
-                                {
-                                  type: "ColumnSet",
-                                  spacing: "Medium",
-                                  separator: true,
-                                  columns: [
-                                    { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
-                                      { type: "TextBlock", text: Index(r, 1).Value, size: "Large", isSubtle: false, color: "Default", wrap: false }
-                                    ]},
-                                    { type: "Column", width: "stretch", verticalContentAlignment: "Center", items: [
-                                      { type: "TextBlock", text: "**" & Index(r, 2).Value & "** · " & Index(r, 3).Value, size: "Default", isSubtle: false, color: "Default", wrap: true },
-                                      { type: "TextBlock", text: Index(r, 5).Value, size: "Small", isSubtle: true, color: "Default", wrap: true }
-                                    ]},
-                                    { type: "Column", width: "auto", verticalContentAlignment: "Center", items: [
-                                      { type: "TextBlock", text: Text(Value(Index(r, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Default", isSubtle: false, color: "Attention", wrap: false }
-                                    ]}
-                                  ]
-                                }
-                              )
-                            )
-                          }
-                        ]
-                      }
-
-            - kind: SetVariable
-              id: setOutRiesgo
-              variable: Topic.AccionUsuario
-              value: El usuario ya ha visto las oportunidades en riesgo en una tarjeta. No las repitas; pregúntale en una frase si quiere actualizar alguna.
-
-        - id: condBriefing
-          condition: =Topic.Accion = "briefing"
-          actions:
-            - kind: Question
-              id: askCuenta
-              interruptionPolicy:
-                allowInterruption: true
-
-              variable: Topic.Cuenta
-              prompt: 🏢 ¿De qué cuenta quieres el briefing?
-              entity: StringPrebuiltEntity
-
-            - kind: SetVariable
-              id: setOutBriefing
-              variable: Topic.AccionUsuario
-              value: ="El usuario quiere el briefing de la cuenta '" & Topic.Cuenta & "': obtén la cuenta, sus contactos y sus oportunidades con 'Consultar Salesforce (SOQL)' y muéstralo con el tema 'Briefing de cuenta'."
-
-        - id: condNueva
-          condition: =Topic.Accion = "nueva"
-          actions:
-            - kind: SetVariable
-              id: setOutNueva
-              variable: Topic.AccionUsuario
-              value: "El usuario quiere crear una oportunidad nueva: pídele en un solo mensaje la cuenta, el nombre, el importe, la fase y la fecha de cierre; cuando los tengas, muéstralos con el tema 'Confirmar nueva oportunidad'."
-
-        - id: condExport
-          condition: =Topic.Accion in ["excel", "word", "powerpoint"]
-          actions:
-            - kind: SendActivity
-              id: sendGenerando
-              activity: ⏳ Generando el fichero, un momento…
-
-            - kind: SetVariable
-              id: setOutExport
-              variable: Topic.AccionUsuario
-              value: ="El usuario quiere el pipeline que acabas de mostrar en un fichero " & Switch(Topic.Accion, "excel", "Excel (.xlsx) con una hoja Resumen con los KPI y un gráfico por fase y una hoja Oportunidades con todas las oportunidades en tabla con formato", "word", "Word (.docx) con portada, resumen ejecutivo, tabla de KPI, gráfico por fase, top de oportunidades y riesgos", "PowerPoint (.pptx, 16:9) de 5 diapositivas: portada, KPI, embudo por fase, top de oportunidades y riesgos") & ". Genéralo con el intérprete de código usando los datos ya obtenidos de Salesforce y ofrécelo para descargar."
+                ]
+              }
 
 inputType:
   properties:
@@ -319,9 +214,6 @@ inputType:
       displayName: Ponderado
       type: Number
 
-    Riesgos:
-      displayName: Riesgos
-      type: String
 
     Sectores:
       displayName: Sectores
@@ -335,9 +227,3 @@ inputType:
       displayName: TopOportunidades
       type: String
 
-outputType:
-  properties:
-    AccionUsuario:
-      displayName: AccionUsuario
-      description: Qué ha elegido el usuario en el panel y qué debe hacer el agente a continuación.
-      type: String

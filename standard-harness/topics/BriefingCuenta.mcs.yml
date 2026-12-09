@@ -64,6 +64,7 @@ beginDialog:
           type: "AdaptiveCard",
           '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
           version: "1.5",
+          msteams: { width: "Full" },
           body: [
             {
               type: "Container",
@@ -81,19 +82,19 @@ beginDialog:
               columns: [
                 { type: "Column", width: "stretch", style: "emphasis", items: [
                   { type: "TextBlock", text: "💼 Pipeline abierto", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.PipelineAbierto / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
+                  { type: "TextBlock", text: Text(Topic.PipelineAbierto / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Accent", spacing: "None", wrap: true }
                 ]},
                 { type: "Column", width: "stretch", style: "emphasis", items: [
                   { type: "TextBlock", text: "⚖️ Ponderado", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.Ponderado / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Good", spacing: "None", wrap: true }
+                  { type: "TextBlock", text: Text(Topic.Ponderado / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Good", spacing: "None", wrap: true }
                 ]},
                 { type: "Column", width: "stretch", style: "emphasis", items: [
                   { type: "TextBlock", text: "✅ Ganado", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Text(Topic.Ganado / 1000000, "#,##0.0") & " M€", size: "ExtraLarge", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
+                  { type: "TextBlock", text: Text(Topic.Ganado / 1000000, "#,##0.0") & " M€", size: "Large", weight: "Bolder", color: "Default", spacing: "None", wrap: true }
                 ]},
                 { type: "Column", width: "stretch", style: "emphasis", items: [
                   { type: "TextBlock", text: "📅 Próximo cierre", size: "Small", isSubtle: true, wrap: true },
-                  { type: "TextBlock", text: Topic.ProximoCierre, size: "Large", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
+                  { type: "TextBlock", text: Topic.ProximoCierre, size: "Medium", weight: "Bolder", color: "Warning", spacing: "None", wrap: true }
                 ]}
               ]
             },
@@ -115,12 +116,9 @@ beginDialog:
                         { type: "TextBlock", text: "**" & Index(o, 2).Value & "**", size: "Small", isSubtle: false, wrap: true },
                         { type: "TextBlock", text: Index(o, 3).Value & " · cierre " & Index(o, 6).Value, size: "Small", isSubtle: true, wrap: true }
                       ]},
-                      { type: "Column", width: Text(Max(4, Round(Value(Index(o, 5).Value) * 0.9, 0))) & "px", style: If(Index(o, 1).Value = "🔴", "attention", Index(o, 1).Value = "🟡", "warning", "good"), verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: " ", size: "Small", isSubtle: false, wrap: false }
-                      ]},
                       { type: "Column", width: "auto", style: "default", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Index(o, 5).Value & " %", size: "Small", isSubtle: true, wrap: false },
-                        { type: "TextBlock", text: Text(Value(Index(o, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Small", isSubtle: false, wrap: false }
+                        { type: "TextBlock", text: Left("██████████", Round(Value(Index(o, 5).Value) / 10, 0)) & Left("░░░░░░░░░░", 10 - Round(Value(Index(o, 5).Value) / 10, 0)) & "  " & Index(o, 5).Value & " %", size: "Small", isSubtle: false, color: If(Index(o, 1).Value = "🔴", "Attention", Index(o, 1).Value = "🟡", "Warning", "Good"), wrap: false },
+                        { type: "TextBlock", text: Text(Value(Index(o, 4).Value) / 1000000, "#,##0.0") & " M€", size: "Small", isSubtle: false, color: "Default", wrap: false, horizontalAlignment: "Right" }
                       ]}
                     ]
                   }
@@ -139,7 +137,7 @@ beginDialog:
                     spacing: "Small",
                     columns: [
                       { type: "Column", width: "40px", style: "accent", verticalContentAlignment: "Center", items: [
-                        { type: "TextBlock", text: Upper(Left(First(n).Value, 1) & Left(Last(n).Value, 1)), size: "Medium", weight: "Bolder", horizontalAlignment: "Center", wrap: false }
+                        { type: "TextBlock", text: Upper(Left(First(n).Value, 1) & Left(If(CountRows(n) > 1, Index(n, 2).Value, First(n).Value), 1)), size: "Medium", weight: "Bolder", horizontalAlignment: "Center", wrap: false }
                       ]},
                       { type: "Column", width: "stretch", style: "default", verticalContentAlignment: "Center", items: [
                         { type: "TextBlock", text: "**" & Index(c, 1).Value & "** · " & Index(c, 2).Value, size: "Small", weight: "Default", horizontalAlignment: "Left", wrap: true },

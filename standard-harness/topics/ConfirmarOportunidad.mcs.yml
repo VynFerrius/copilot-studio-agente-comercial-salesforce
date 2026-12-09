@@ -45,6 +45,7 @@ beginDialog:
           type: "AdaptiveCard",
           '$schema': "http://adaptivecards.io/schemas/adaptive-card.json",
           version: "1.5",
+          msteams: { width: "Full" },
           body: [
             {
               type: "Container",
@@ -75,16 +76,12 @@ beginDialog:
               ]
             },
             {
-              type: "ColumnSet",
+              type: "TextBlock",
+              text: Left("████████████████████", Round(Topic.Probabilidad / 5, 0)) & Left("░░░░░░░░░░░░░░░░░░░░", 20 - Round(Topic.Probabilidad / 5, 0)) & "  " & Text(Topic.Probabilidad) & " %",
+              size: "Medium",
+              color: "Good",
               spacing: "Small",
-              columns: [
-                { type: "Column", width: Text(Max(4, Round(Topic.Probabilidad * 2.4, 0))) & "px", style: "good", items: [
-                  { type: "TextBlock", text: " ", size: "Small" }
-                ]},
-                { type: "Column", width: Text(Max(4, Round((100 - Topic.Probabilidad) * 2.4, 0))) & "px", style: "emphasis", items: [
-                  { type: "TextBlock", text: " ", size: "Small" }
-                ]}
-              ]
+              wrap: false
             },
             {
               type: "ActionSet",
